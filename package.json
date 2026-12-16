@@ -1,0 +1,20 @@
+{
+  "name": "couvaro-manager",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Couvaro Manager: one app for every Couvaro client's tools (iPhone and iPad).",
+  "scripts": {
+    "sync": "cap sync ios",
+    "icons": "capacitor-assets generate --ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "typescript": "^7.0.2"
+  }
+}

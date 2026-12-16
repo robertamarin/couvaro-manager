@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Couvaro Manager</title>
+<style>
+  :root { --bg: #0d0c0a; --ink: #efeae0; --soft: #b9b3a5; --dim: #6f6a5e; --gold: #c2a05e; --line: #2a2722; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 48px) 24px calc(env(safe-area-inset-bottom) + 32px); min-height: 100vh; display: flex; flex-direction: column; }
+  .logo { height: 54px; width: auto; align-self: flex-start; }
+  h1 { font-family: "Bodoni 72", Didot, "Playfair Display", Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.1; margin: 40px 0 8px; }
+  p { color: var(--soft); font-size: 17px; line-height: 1.45; margin: 0; }
+  label { display: block; margin-top: 32px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  input { width: 100%; margin-top: 10px; height: 60px; border-radius: 14px; border: 1px solid var(--line); background: #161512; color: var(--ink); font-size: 20px; padding: 0 18px; outline: none; }
+  input:focus { border-color: var(--gold); }
+  button.go { width: 100%; margin-top: 16px; height: 60px; border: 0; border-radius: 14px; background: var(--gold); color: #17140e; font-size: 19px; font-weight: 700; }
+  button.go:active, .co:active { transform: scale(.98); }
+  .err { color: #e8a48f; font-size: 15px; margin-top: 12px; min-height: 20px; }
+  .list { margin-top: 36px; }
+  .list h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); font-weight: 500; margin: 0 0 12px; }
+  .co { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 10px; border-radius: 14px; border: 1px solid var(--line); background: #161512; color: var(--ink); font-size: 18px; font-weight: 600; text-align: left; }
+  .co img { width: 40px; height: 40px; border-radius: 10px; background: #fff; object-fit: contain; padding: 4px; }
+  .co span { flex: 1; }
+  .co small { color: var(--gold); font-weight: 500; font-size: 15px; }
+  footer { margin-top: auto; padding-top: 40px; color: var(--dim); font-size: 13px; line-height: 1.6; }
+  footer a { color: var(--gold); text-decoration: none; }
+  .opening { display: none; position: fixed; inset: 0; background: var(--bg); align-items: center; justify-content: center; flex-direction: column; gap: 20px; color: var(--soft); font-size: 17px; }
+  .opening img { width: 72px; }
+  .opening button { background: none; border: 1px solid var(--line); color: var(--soft); border-radius: 12px; padding: 12px 18px; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="couvaro-logo-gold.png" alt="Couvaro">
+  <h1>Sign in</h1>
+  <p>Enter your company name or code to open your company's tools.</p>
+  <form id="f" autocomplete="off">
+    <label for="company">Company</label>
+    <input id="company" name="company" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="e.g. OPC">
+    <div class="err" id="err" role="alert"></div>
+    <button class="go" type="submit">Continue</button>
+  </form>
+  <section class="list" id="mine" hidden>
+    <h2>Your companies</h2>
+    <div id="mineList"></div>
+  </section>
+  <footer>
+    Couvaro builds tools and services for its clients. New to Couvaro Manager? Your company gives you its name and your login.<br>
+    <a href="https://couvaro.com/contact.html">Contact Couvaro</a> · <a href="mailto:info@couvaro.com">info@couvaro.com</a>
+  </footer>
+</main>
+<div class="opening" id="opening">
+  <img src="shield.png" alt="">
+  <div id="openingText">Opening…</div>
+  <button type="button" id="cancel">Choose another company</button>
+</div>
+<script src="clients.js"></script>
+<script>
+(function () {
+  var clients = (window.COUVARO_CLIENTS || []).slice();
+  var KEY_MINE = "couvaro.companies", KEY_LAST = "couvaro.last";
+  var params = new URLSearchParams(location.search);
+  var switching = params.has("switch");
+  var timer = null;
+
+  function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  function find(text) {
+    var q = norm(text); if (!q) return null;
+    for (var i = 0; i < clients.length; i++) {
+      var c = clients[i], names = [c.id, c.name].concat(c.match || []).map(norm);
+      if (names.indexOf(q) >= 0) return c;
+    }
+    return null;
+  }
+  function byId(id) { for (var i = 0; i < clients.length; i++) if (clients[i].id === id) return clients[i]; return null; }
+  function mine() { try { return JSON.parse(localStorage.getItem(KEY_MINE) || "[]"); } catch (e) { return []; } }
+  function remember(c) {
+    var list = mine().filter(function (id) { return id !== c.id; }); list.unshift(c.id);
+    localStorage.setItem(KEY_MINE, JSON.stringify(list.slice(0, 12)));
+    localStorage.setItem(KEY_LAST, c.id);
+  }
+  function open(c) { remember(c); location.href = c.url; }
+  function render() {
+    var ids = mine().filter(byId), box = document.getElementById("mineList");
+    document.getElementById("mine").hidden = ids.length === 0;
+    box.innerHTML = "";
+    ids.forEach(function (id) {
+      var c = byId(id), b = document.createElement("button");
+      b.type = "button"; b.className = "co";
+      if (c.logo) { var img = document.createElement("img"); img.src = c.logo; img.alt = ""; b.appendChild(img); }
+      var s = document.createElement("span"); s.textContent = c.name; b.appendChild(s);
+      var o = document.createElement("small"); o.textContent = "Open"; b.appendChild(o);
+      b.onclick = function () { open(c); };
+      box.appendChild(b);
+    });
+  }
+
+  document.getElementById("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = document.getElementById("company").value, c = find(v), err = document.getElementById("err");
+    if (c) { err.textContent = ""; open(c); }
+    else err.textContent = v.trim() ? "We could not find that company. Check the spelling, or ask your manager for the company code." : "Enter your company name or code.";
+  });
+  document.getElementById("cancel").onclick = function () {
+    clearTimeout(timer); localStorage.removeItem(KEY_LAST);
+    document.getElementById("opening").style.display = "none";
+  };
+
+  // New clients can be added without an app update by listing them at couvaro.com/manager/clients.json.
+  fetch("https://couvaro.com/manager/clients.json", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (c) {
+        if (!c || !c.id || !c.url || !/^https:\/\/([a-z0-9-]+\.)*couvaro\.com\//i.test(c.url)) return;
+        var old = byId(c.id); if (old) clients.splice(clients.indexOf(old), 1, c); else clients.push(c);
+      });
+      render();
+    })
+    .catch(function () {});
+
+  render();
+  // Opening the app goes straight back to the last company, with a moment to choose another.
+  var last = byId(localStorage.getItem(KEY_LAST));
+  if (switching) localStorage.removeItem(KEY_LAST);
+  else if (last) {
+    document.getElementById("openingText").textContent = "Opening " + last.name + "…";
+    document.getElementById("opening").style.display = "flex";
+    timer = setTimeout(function () { location.href = last.url; }, 900);
+  }
+})();
+</script>
+</body>
+</html>

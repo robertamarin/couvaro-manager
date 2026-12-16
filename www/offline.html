@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Couvaro Manager</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: -apple-system, system-ui, sans-serif; background: #0d0c0a; color: #efeae0; }
+  main { max-width: 420px; padding: 32px 24px; text-align: center; }
+  img { width: 72px; }
+  h1 { font-family: "Bodoni 72", Didot, Georgia, serif; font-weight: 400; font-size: 34px; margin: 20px 0 8px; }
+  p { font-size: 18px; line-height: 1.45; color: #b9b3a5; }
+  button { margin-top: 24px; width: 100%; min-height: 60px; border: 0; border-radius: 14px; background: #c2a05e; color: #17140e; font-size: 19px; font-weight: 700; }
+  a { display: block; margin-top: 18px; color: #c2a05e; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <img src="shield.png" alt="Couvaro">
+  <h1>No connection</h1>
+  <p>Couvaro Manager needs wifi or mobile data. Nothing you entered is lost: check the connection and try again.</p>
+  <button type="button" onclick="history.length > 1 ? history.back() : location.replace('index.html')">Try again</button>
+  <a href="index.html?switch=1">Choose another company</a>
+</main>
+<script>window.addEventListener("online", function () { history.length > 1 ? history.back() : location.replace("index.html"); });</script>
+</body>
+</html>
