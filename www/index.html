@@ -82,7 +82,9 @@
     localStorage.setItem(KEY_MINE, JSON.stringify(list.slice(0, 12)));
     localStorage.setItem(KEY_LAST, c.id);
   }
-  function open(c) { remember(c); location.href = c.url; }
+  // A light tap you can feel, from the phone's own haptics (inside the app only).
+  function tap() { try { window.Capacitor.Plugins.Haptics.impact({ style: "LIGHT" }); } catch (e) {} }
+  function open(c) { tap(); remember(c); location.href = c.url; }
   function render() {
     var ids = mine().filter(byId), box = document.getElementById("mineList");
     document.getElementById("mine").hidden = ids.length === 0;
@@ -102,7 +104,7 @@
     e.preventDefault();
     var v = document.getElementById("company").value, c = find(v), err = document.getElementById("err");
     if (c) { err.textContent = ""; open(c); }
-    else err.textContent = v.trim() ? "We could not find that company. Check the spelling, or ask your manager for the company code." : "Enter your company name or code.";
+    else { try { window.Capacitor.Plugins.Haptics.notification({ type: "ERROR" }); } catch (x) {} err.textContent = v.trim() ? "We could not find that company. Check the spelling, or ask your manager for the company code." : "Enter your company name or code."; }
   });
   document.getElementById("cancel").onclick = function () {
     clearTimeout(timer); localStorage.removeItem(KEY_LAST);
